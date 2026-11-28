@@ -251,19 +251,20 @@ import { escapeHtml } from './utils/escape.js';
     for (const area of QUESTION_AREAS) {
       for (const q of area.questions) {
         if (!q || q.type === 'label') continue;
+        if (String(q.unit || '').toUpperCase() !== 'EUR') continue;
         const value = ANSWERS[q.id];
         if (value === undefined || value === '') continue;
         const price = Number(value);
         if (!isNaN(price)) {
           total += price;
-          equipmentRows.push(`<li>${q.id}: ${price.toFixed(2)} €</li>`);
+          equipmentRows.push(`<li>${escapeHtml(q.text || q.id)}: ${price.toFixed(2)} €</li>`);
         }
       }
     }
 
     summaryEl.innerHTML = `
       <div class="results-price-summary-header">
-        <strong>Total score</strong>
+        <strong>Total cost</strong>
         <span>${total.toFixed(2)} €</span>
       </div>
       <ul>${equipmentRows.join('')}</ul>
@@ -1391,13 +1392,25 @@ import { escapeHtml } from './utils/escape.js';
       details.push({ source: 'mobile phase', solvent: entry.name, nfpa, volumeMl, hazard: nfpa * volumeMl });
     });
     const sampleList = document.getElementById('sample_pretreat_solvent_equipment_list');
-    sampleList?.querySelectorAll('input[type="checkbox"]:checked').forEach(box => {
-      const amount = Number(document.getElementById(box.dataset.amountInputId)?.value || 0) || 0;
-      const reference = findSolventReference(box.value, true);
-      const nfpa = Number(reference?.nfpa ?? 0);
-      hazard += nfpa * amount;
-      details.push({ source: 'sample pretreatment', solvent: box.value, nfpa, volumeMl: amount, hazard: nfpa * amount });
-    });
+    if (sampleList) {
+      sampleList.querySelectorAll('input[type="checkbox"]:checked').forEach(box => {
+        const amount = Number(document.getElementById(box.dataset.amountInputId)?.value || 0) || 0;
+        const reference = findSolventReference(box.value, true);
+        const nfpa = Number(reference?.nfpa ?? 0);
+        hazard += nfpa * amount;
+        details.push({ source: 'sample pretreatment', solvent: box.value, nfpa, volumeMl: amount, hazard: nfpa * amount });
+      });
+    } else {
+      parseSavedEntries('sample_pretreat_solvent_items').forEach(entry => {
+        const name = typeof entry === 'string' ? entry : entry?.name;
+        const amount = Number(typeof entry === 'object' ? entry?.amount : 0) || 0;
+        if (!name || amount <= 0) return;
+        const reference = findSolventReference(name, true);
+        const nfpa = Number(reference?.nfpa ?? 0);
+        hazard += nfpa * amount;
+        details.push({ source: 'sample pretreatment', solvent: name, nfpa, volumeMl: amount, hazard: nfpa * amount });
+      });
+    }
     const hazardValue = hazard.toFixed(2);
     if (totalEl) totalEl.value = hazardValue;
     ANSWERS.green2 = hazardValue;
@@ -1506,7 +1519,8 @@ import { escapeHtml } from './utils/escape.js';
       } else if (q.type === 'number') {
         const unitLabel = formatUnitLabel(getQuestionDisplayUnit(q));
         const readOnlyHazard = q.id === 'green2';
-        input = `<div class="number-input-wrapper"><input id="${q.id}" name="${q.id}" type="number" min="0" step="any" class="form-input" ${readOnlyHazard ? 'readonly' : 'required'}><span class="unit-label">${unitLabel}</span></div>`;
+        const minAttr = q.id === 'perf14' ? '' : ' min="0"';
+        input = `<div class="number-input-wrapper"><input id="${q.id}" name="${q.id}" type="number"${minAttr} step="any" class="form-input" ${readOnlyHazard ? 'readonly' : 'required'}><span class="unit-label">${unitLabel}</span></div>`;
       } else if (q.type === 'text') {
         input = `<input id="${q.id}" name="${q.id}" type="text" class="form-input" required>`;
       } else if (q.type === 'equipment_dropdown') {
@@ -2066,6 +2080,111 @@ import { escapeHtml } from './utils/escape.js';
     checkFormValidity();
   }
 
+  function csvExportCell(value) {
+    return `"${String(value ?? '').replace(/"/g, '""')}"`;
+  }
+
+  function parseDebugParams(params) {
+    if (params && typeof params === 'object') return params;
+    if (typeof params === 'string' && params.trim()) {
+      try { return JSON.parse(params); } catch { return {}; }
+    }
+    return {};
+  }
+
+  function formatDebugAvailableOptions(question) {
+    const type = question.type;
+    const available = question.availableAnswers;
+    const params = parseDebugParams(question.params);
+    if (type === 'number') return 'Open numeric entry';
+    if (type === 'text') return 'Open text entry';
+    if (type === 'boolean') return 'True; False';
+
+    if (type === 'csv_dropdown') {
+      const sourceKey = params.source || 'SAMPLE_ANALYSIS_RESULTS_OPTIONS';
+      const source = Array.isArray(window[sourceKey]) ? window[sourceKey] : [];
+      const labelField = params.labelField || 'label';
+      const options = source.map(item => {
+        const label = item && (item[labelField] ?? item.label ?? item.name ?? item.sample);
+        return String(label || '');
+      }).filter(Boolean);
+      return options.join('; ') || 'No options loaded';
+    }
+
+    if (Array.isArray(available)) {
+      const options = available.map(String);
+      if (type === 'equipment_checklist' && options.includes('Add other')) {
+        return options.map(option => option === 'Add other' ? 'Other (specify)' : option).join('; ');
+      }
+      if (type === 'equipment_checklist') return [...options, 'Other (specify)'].join('; ');
+      return options.join('; ');
+    }
+
+    if (available && typeof available === 'object') {
+      if (type === 'equipment_dropdown' || type === 'column_selector') {
+        const categories = Array.isArray(available.categories) ? available.categories : [];
+        const names = Array.isArray(available.names)
+          ? available.names.map(item => item && item.name).filter(Boolean)
+          : [];
+        return [
+          categories.length ? `Categories: ${categories.join(', ')}` : '',
+          names.length ? `Items: ${names.join(', ')}` : '',
+          'Other (specify)'
+        ].filter(Boolean).join('; ');
+      }
+      if (type === 'recurring_cost_calculator') {
+        return [
+          Array.isArray(available.normalPhaseSolvents) ? `Normal-phase solvents: ${available.normalPhaseSolvents.join(', ')}` : '',
+          Array.isArray(available.reversePhaseSolvents) ? `Reverse-phase solvents: ${available.reversePhaseSolvents.join(', ')}` : '',
+          Array.isArray(available.buffers) ? `Buffers: ${available.buffers.join(', ')}` : '',
+          Array.isArray(available.modifiers) ? `Modifiers: ${available.modifiers.join(', ')}` : '',
+          'Other (specify)'
+        ].filter(Boolean).join('; ');
+      }
+    }
+
+    return 'Open entry';
+  }
+
+  function exportQuestionsCsv() {
+    if (!Array.isArray(QUESTION_AREAS) || !QUESTION_AREAS.length) {
+      console.warn('[PharmaScore] Cannot export questions before the CSV questionnaire is loaded.');
+      return;
+    }
+    if (typeof window.buildQuestionnaireJson !== 'function') {
+      console.warn('[PharmaScore] Questionnaire export is not ready.');
+      return;
+    }
+
+    const questionnaire = window.buildQuestionnaireJson();
+    const rawQuestions = new Map(
+      QUESTION_AREAS.flatMap(area => area.questions || []).map(question => [question.id, question])
+    );
+    const questions = (questionnaire.questions || [])
+      .filter(question => question && question.type !== 'label')
+      .map(question => {
+        const rawQuestion = rawQuestions.get(question.id) || {};
+        const unit = question.unit && !String(question.text || '').includes(String(question.unit))
+          ? ` (${question.unit})`
+          : '';
+        return {
+          asked: `${question.text || question.id}${unit}`,
+          options: formatDebugAvailableOptions({ ...question, params: rawQuestion.params })
+        };
+      });
+    const csv = [
+      ['Question asked', 'Available options'].map(csvExportCell).join(','),
+      ...questions.map(question => [question.asked, question.options].map(csvExportCell).join(','))
+    ].join('\r\n');
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `pharmascore_questions_${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
   async function autoFillMissingOtherPrices() {
     if (typeof window.lookupChemicalPrice !== 'function') return;
     const questions = (QUESTION_AREAS || []).flatMap(area => area.questions || []);
@@ -2229,6 +2348,8 @@ import { escapeHtml } from './utils/escape.js';
 
     const debugBtn = document.getElementById('debug-autofill-btn');
     if (debugBtn) debugBtn.addEventListener('click', debugAutofillAllQuestions);
+    const exportQuestionsBtn = document.getElementById('debug-export-questions-btn');
+    if (exportQuestionsBtn) exportQuestionsBtn.addEventListener('click', exportQuestionsCsv);
 
     const retakeBtn = document.getElementById('retake-btn');
     if (retakeBtn) {
@@ -2293,6 +2414,7 @@ import { escapeHtml } from './utils/escape.js';
     iconKeyFromText: { value: iconKeyFromText, configurable: true },
     renderTabs: { value: renderTabs, configurable: true },
     formatUnitLabel: { value: formatUnitLabel, configurable: true },
+    getQuestionDisplayUnit: { value: getQuestionDisplayUnit, configurable: true },
     renderSimpleSelect: { value: renderSimpleSelect, configurable: true },
     renderMappedSelect: { value: renderMappedSelect, configurable: true },
     getColumnSelectorIds: { value: getColumnSelectorIds, configurable: true },
@@ -2316,7 +2438,8 @@ import { escapeHtml } from './utils/escape.js';
     getAuxiliaryEquipmentOptions: { value: getAuxiliaryEquipmentOptions, configurable: true },
     updateEquipmentChecklistTotal: { value: updateEquipmentChecklistTotal, configurable: true },
     renderQuestions: { value: renderQuestions, configurable: true },
-    debugAutofillAllQuestions: { value: debugAutofillAllQuestions, configurable: true }
+    debugAutofillAllQuestions: { value: debugAutofillAllQuestions, configurable: true },
+    exportQuestionsCsv: { value: exportQuestionsCsv, configurable: true }
   });
 
 }());

@@ -17,8 +17,10 @@
 
   function getAvailableAnswers(question) {
     if (!question) return [];
-    if (Array.isArray(question.options)) return question.options.map(String);
-    if (typeof question.options === 'string') return question.options.split(';').map(item => item.trim()).filter(Boolean);
+    if (Array.isArray(question.options) && question.options.length) return question.options.map(String);
+    if (typeof question.options === 'string' && question.options.trim()) {
+      return question.options.split(';').map(item => item.trim()).filter(Boolean);
+    }
 
     if (question.type === 'csv_dropdown') {
       const params = typeof question.params === 'string' ? (() => {
@@ -121,7 +123,7 @@
           id: question.id,
           text: question.text || question.id,
           type: question.type,
-          unit: question.unit || '',
+          unit: (typeof window.getQuestionDisplayUnit === 'function' ? window.getQuestionDisplayUnit(question) : question.unit) || '',
           required: Boolean(question.required),
           helpText: question.help_text || '',
           availableAnswers: getAvailableAnswers(question),

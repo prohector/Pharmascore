@@ -88,9 +88,10 @@
     for (const area of QUESTION_AREAS) {
       for (const q of area.questions) {
         if (q.type === 'label') continue;
+        if (ANALYSIS_MODE === 'routine' && q.id === 'aux_pretreat_omics') continue;
+        if (!shouldShowQuestion(q)) continue;
         const wrapper = document.getElementById('question-wrapper-' + q.id);
         if (wrapper && wrapper.classList.contains('hidden')) continue;
-        if (!wrapper) continue;
         if (!q.required) continue;
         const val = ANSWERS[q.id];
         if (q.type === 'dropdown') {

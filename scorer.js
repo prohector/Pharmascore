@@ -107,24 +107,21 @@ function calculateScores(QUESTION_AREAS, ANSWERS, analysisMode = 'advanced') {
 				score = customScore;
 				ruleDetail = { type: q.method, params, input: Number(val), output: score };
 			} else if (q.type === 'csv_dropdown' && params && params.source) {
-    // Handle CSV dropdown: map selected label to difficulty (1‑5) and score proportionally
+    // Handle CSV dropdown: map selected label or value to difficulty (1-5) and score proportionally
     const sourceArr = Array.isArray(window[params.source]) ? window[params.source] : [];
     const labelField = params.labelField || 'label';
     const valueField = params.valueField || 'value';
-    const match = sourceArr.find(item => String(item[labelField]) === String(val));
-    if (match) {
-        const diff = Number(match[valueField]);
-        if (Number.isFinite(diff) && diff >= 0) {
-            // Normalize 1‑5 → 0‑100 (5 → 100)
-            score = Math.max(0, Math.min(100, (diff / 5) * 100));
-            ruleDetail = { type: 'csv_dropdown', params, input: val, difficulty: diff, output: score };
-        } else {
-            score = 0;
-            ruleDetail = { type: 'csv_dropdown', params, input: val, error: 'invalid difficulty' };
-        }
+    const match = sourceArr.find(item => String(item[labelField]) === String(val))
+      || sourceArr.find(item => String(item[valueField]) === String(val));
+    const parsedNum = Number(val);
+    const diff = match ? Number(match[valueField]) : (Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : NaN);
+    if (Number.isFinite(diff) && diff >= 0) {
+        // Normalize 1-5 -> 0-100 (5 -> 100)
+        score = Math.max(0, Math.min(100, (diff / 5) * 100));
+        ruleDetail = { type: 'csv_dropdown', params, input: val, difficulty: diff, output: score };
     } else {
         score = 0;
-        ruleDetail = { type: 'csv_dropdown', params, input: val, error: 'no match' };
+        ruleDetail = { type: 'csv_dropdown', params, input: val, error: match ? 'invalid difficulty' : 'no match' };
     }
 } else if (q.method === 'threshold' && (q.type === 'number' || q.type === 'chem_lookup' || q.type === 'column_selector' || q.type === 'equipment_dropdown' || q.type === 'equipment_checklist')) {
 				const activeRanges = Array.isArray(params.ranges)

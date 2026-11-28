@@ -11,7 +11,8 @@ function renderResultsGraphic(scores) {
     { key: 'Green assessment', title: 'NFPA', icon: 'noun_leaf_8158036_@700.png', x: 21.9, y: 27 },
     { key: 'Equipment Fixed Costs', title: 'Equip', icon: 'noun_lab_3020074_@700.png', x: 60, y: 27 },
     { key: 'Analytical Consumables', title: 'Consum', icon: 'noun_Money_8127580_@700.png', x: 98.1, y: 27 },
-    { key: 'Practicality', title: 'Practic', icon: 'noun_service_5454640_@700.png', x: 40.9, y: 60 }
+    { key: 'Practicality', title: 'Practic', icon: 'noun_service_5454640_@700.png', x: 40.9, y: 60 },
+    { key: 'Analytical Performance', title: 'Perf', icon: 'noun_performance_831861_@700.png', x: 79.1, y: 60 }
   ];
   const hex = '<polygon points="19.1,11.0 0.0,22.0 -19.1,11.0 -19.1,-11.0 -0.0,-22.0 19.1,-11.0" class="hex-shape" />';
   const node = category => {

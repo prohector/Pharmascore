@@ -1939,17 +1939,44 @@ button[type="button"]:disabled {
 	display: none;
 }
 
-/* Debug Autofill Button */
+/* Discreet Debug Footer */
+.page-debug-footer {
+	width: 100%;
+	max-width: 700px;
+	margin: 48px auto 12px;
+	padding-top: 12px;
+	border-top: 1px solid rgba(148, 163, 184, 0.25);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	opacity: 0.45;
+	transition: opacity 0.2s ease;
+}
+
+.page-debug-footer:hover,
+.page-debug-footer:focus-within {
+	opacity: 0.95;
+}
+
 .btn-debug {
-	background-color: #fbbf24;
-	color: #78350f;
-	padding: 10px 16px;
-	font-size: 12px;
+	background-color: transparent;
+	color: #64748b;
+	border: 1px solid rgba(148, 163, 184, 0.45);
+	padding: 5px 10px;
+	font-size: 11px;
+	font-weight: 500;
+	border-radius: 6px;
 	flex-shrink: 0;
 }
 
 .btn-debug:hover {
-	background-color: #f59e0b;
+	background-color: rgba(148, 163, 184, 0.12);
+	color: #334155;
+}
+
+.btn-debug.hidden {
+	display: none;
 }
 
 /* ===========================

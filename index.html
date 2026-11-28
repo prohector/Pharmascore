@@ -58,7 +58,6 @@
 		<div class="analysis-gate-actions">
 			<button id="routine-analysis-btn" type="button" class="analysis-choice-btn">Routine analysis</button>
 			<button id="advanced-analysis-btn" type="button" class="analysis-choice-btn">Advanced analysis</button>
-			<button id="csv-verify-open-btn" type="button" class="analysis-choice-btn secondary hidden">Verification menu</button>
 		</div>
 		<label class="analysis-autofill-option" for="analysis-pdf-autofill">
 			<input id="analysis-pdf-autofill" type="checkbox">
@@ -137,7 +136,6 @@
 			<button id="prev-btn" type="button" class="btn-prev hidden">Previous</button>
 			<button id="next-btn" type="button" class="btn-next">Next</button>
 			<button id="submit-btn" type="button" class="btn-submit hidden" disabled>Submit</button>
-			<button id="debug-autofill-btn" type="button" class="btn-debug">Debug: Autofill</button>
 		</div>
 	</main>
 
@@ -163,6 +161,12 @@
 			<button id="turnstile-cancel-btn" type="button" class="turnstile-cancel-btn">Cancel</button>
 		</div>
 	</div>
+
+	<footer class="page-debug-footer" aria-label="Developer tools">
+		<button id="debug-autofill-btn" type="button" class="btn-debug">Debug: Autofill</button>
+		<button id="debug-export-questions-btn" type="button" class="btn-debug">Debug: Export questions CSV</button>
+		<button id="csv-verify-open-btn" type="button" class="btn-debug hidden">Verification menu</button>
+	</footer>
 
 	<script src="state.js?v=20261106a"></script>
 	<script src="csv-loader.js?v=20261106a"></script>

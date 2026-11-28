@@ -29,85 +29,85 @@ Solvent used,Sodium hydroxide solution (NaOH),0.02,mL,0
 Solvent used,Sulfuric acid (H₂SO₄),0.02,mL,0
 Solvent used,Tetrahydrofuran (THF),0.06,mL,3
 Solvent used,Toluene,1.48,mL,3
-Reagent used,Acetic acid (glacial),0.03,mg
-Reagent used,Ammonium acetate solution,0.05,mg
-Reagent used,Ammonium hydroxide,0.03,mg
-Reagent used,Ammonium formate solution,0.06,mg
-Reagent used,Borate buffer,0.02,mg
-Reagent used,Bromothymol blue solution,0.10,mg
-Reagent used,Buffer saline (PBS),0.01,mg
-Reagent used,"Carboxylic acid derivatization reagent (e.g., EDC)",0.40,mg
-Reagent used,Dansyl chloride reagent,0.80,mg
-Reagent used,"Derivatization mix (silylation, BSTFA)",0.90,mg
-Reagent used,EDTA solution,0.02,mg
-Reagent used,Formic acid (LCMS grade),0.20,mg
-Reagent used,HCl (hydrochloric acid),0.02,mg
-Reagent used,Hydrogen peroxide,0.02,mg
-Reagent used,Internal standard solution (typical LCMS),1.00,mg
-Reagent used,Iodine solution,0.05,mg
-Reagent used,Methanolic HCl,0.10,mg
-Reagent used,NaOH solution,0.02,mg
-Reagent used,Ninhydrin reagent,0.15,mg
-Reagent used,Oxalic acid solution,0.03,mg
-Reagent used,Perchloric acid,0.05,mg
-Reagent used,Phosphate buffer,0.02,mg
-Reagent used,Phosphoric acid,0.03,mg
-Reagent used,Potassium hydroxide solution,0.02,mg
-Reagent used,Potassium phosphate buffer,0.02,mg
-Reagent used,QuEChERS extraction salts,0.05,mg
-Reagent used,Silylation reagent (BSTFA + TMCS),0.90,mg
-Reagent used,Sodium acetate buffer,0.02,mg
-Reagent used,Sodium carbonate solution,0.02,mg
-Reagent used,Sodium chloride solution,0.01,mg
-Reagent used,Sodium citrate buffer,0.02,mg
-Reagent used,Sodium sulfate (solution),0.02,mg
-Reagent used,Sulfuric acid,0.02,mg
-Reagent used,TCA (trichloroacetic acid),0.04,mg
-Reagent used,TFA (trifluoroacetic acid),0.25,mg
-Reagent used,Triethylamine,0.12,mg
-Reagent used,Tris buffer,0.02,mg
-Reagent used,Urea solution,0.03,mg
-Reagent used,Zinc sulfate solution,0.03,mg
-Reagent used,Other,0.00,mg
-Sample prep materials,Autosampler vial + cap,0.20,pcs
-Sample prep materials,Centrifuge tube (15 mL),0.15,pcs
-Sample prep materials,Centrifuge tube (50 mL),0.25,pcs
-Sample prep materials,Centrifugal filter (0.22 µm),1.20,pcs
-Sample prep materials,Cryovial (cryogenic container),0.20,pcs
-Sample prep materials,Derivatization micro vial,0.15,pcs
-Sample prep materials,Disposable filtration funnel,0.10,pcs
-Sample prep materials,Disposable glass Pasteur pipette,0.05,pcs
-Sample prep materials,Disposable polypropylene pipette,0.05,pcs
-Sample prep materials,Disposable spatula,0.05,pcs
-Sample prep materials,Extraction tube (polypropylene),0.10,pcs
-Sample prep materials,Filter paper (qualitative),0.03,pcs
-Sample prep materials,Glass extraction tube,0.20,pcs
-Sample prep materials,Glass vial (headspace),0.30,pcs
-Sample prep materials,Micro centrifuge tube (1.5–2 mL),0.05,pcs
-Sample prep materials,Micro pipette tip (filtered),0.03,pcs
-Sample prep materials,Micro pipette tip (universal),0.01,pcs
-Sample prep materials,Nylon syringe filter (0.22 µm),0.25,pcs
-Sample prep materials,Nylon syringe filter (0.45 µm),0.20,pcs
-Sample prep materials,"Peptide cleanup plates (C18, StageTips)",2.50,pcs
-Sample prep materials,pH strip,0.02,pcs
-Sample prep materials,"Protein digestion kits (trypsin, LysC)",3.00,pcs
-Sample prep materials,PTFE syringe filter (0.22 µm),0.40,pcs
-Sample prep materials,PTFE syringe filter (0.45 µm),0.35,pcs
-Sample prep materials,PVDF syringe filter (0.22 µm),0.30,pcs
-Sample prep materials,PVDF syringe filter (0.45 µm),0.25,pcs
-Sample prep materials,QuEChERS dispersive SPE tube (dSPE),0.60,pcs
-Sample prep materials,QuEChERS extraction pouch (salts),0.50,pcs
-Sample prep materials,Septum (headspace vial),0.10,pcs
-Sample prep materials,Solidphase microextraction fiber (SPME),3.00,pcs
-Sample prep materials,SPE cartridge (C18),1.00,pcs
-Sample prep materials,SPE cartridge (HLB),1.50,pcs
-Sample prep materials,SPE cartridge (mixedmode),1.80,pcs
-Sample prep materials,SPE cartridge (SAX),1.20,pcs
-Sample prep materials,SPE cartridge (SCX),1.20,pcs
-Sample prep materials,"Syringe (disposable, 1–5 mL)",0.10,pcs
-Sample prep materials,"Syringe (disposable, 10 mL)",0.15,pcs
-Sample prep materials,Vial insert (glass),0.10,pcs
-Sample prep materials,Vial insert (polymer),0.08,pcs
-Sample prep materials,Weighing boat (plastic),0.03,pcs
-Sample prep materials,Weighing paper,0.02,pcs
-Sample prep materials,Isotopelabeled internal standards,5.00,pcs
+Reagent used,Acetic acid (glacial),0.03,mg,0
+Reagent used,Ammonium acetate solution,0.05,mg,0
+Reagent used,Ammonium hydroxide,0.03,mg,0
+Reagent used,Ammonium formate solution,0.06,mg,0
+Reagent used,Borate buffer,0.02,mg,0
+Reagent used,Bromothymol blue solution,0.10,mg,0
+Reagent used,Buffer saline (PBS),0.01,mg,0
+Reagent used,"Carboxylic acid derivatization reagent (e.g., EDC)",0.40,mg,0
+Reagent used,Dansyl chloride reagent,0.80,mg,0
+Reagent used,"Derivatization mix (silylation, BSTFA)",0.90,mg,0
+Reagent used,EDTA solution,0.02,mg,0
+Reagent used,Formic acid (LCMS grade),0.20,mg,0
+Reagent used,HCl (hydrochloric acid),0.02,mg,0
+Reagent used,Hydrogen peroxide,0.02,mg,0
+Reagent used,Internal standard solution (typical LCMS),1.00,mg,0
+Reagent used,Iodine solution,0.05,mg,0
+Reagent used,Methanolic HCl,0.10,mg,0
+Reagent used,NaOH solution,0.02,mg,0
+Reagent used,Ninhydrin reagent,0.15,mg,0
+Reagent used,Oxalic acid solution,0.03,mg,0
+Reagent used,Perchloric acid,0.05,mg,0
+Reagent used,Phosphate buffer,0.02,mg,0
+Reagent used,Phosphoric acid,0.03,mg,0
+Reagent used,Potassium hydroxide solution,0.02,mg,0
+Reagent used,Potassium phosphate buffer,0.02,mg,0
+Reagent used,QuEChERS extraction salts,0.05,mg,0
+Reagent used,Silylation reagent (BSTFA + TMCS),0.90,mg,0
+Reagent used,Sodium acetate buffer,0.02,mg,0
+Reagent used,Sodium carbonate solution,0.02,mg,0
+Reagent used,Sodium chloride solution,0.01,mg,0
+Reagent used,Sodium citrate buffer,0.02,mg,0
+Reagent used,Sodium sulfate (solution),0.02,mg,0
+Reagent used,Sulfuric acid,0.02,mg,0
+Reagent used,TCA (trichloroacetic acid),0.04,mg,0
+Reagent used,TFA (trifluoroacetic acid),0.25,mg,0
+Reagent used,Triethylamine,0.12,mg,0
+Reagent used,Tris buffer,0.02,mg,0
+Reagent used,Urea solution,0.03,mg,0
+Reagent used,Zinc sulfate solution,0.03,mg,0
+Reagent used,Other,0.00,mg,0
+Sample prep materials,Autosampler vial + cap,0.20,pcs,0
+Sample prep materials,Centrifuge tube (15 mL),0.15,pcs,0
+Sample prep materials,Centrifuge tube (50 mL),0.25,pcs,0
+Sample prep materials,Centrifugal filter (0.22 µm),1.20,pcs,0
+Sample prep materials,Cryovial (cryogenic container),0.20,pcs,0
+Sample prep materials,Derivatization micro vial,0.15,pcs,0
+Sample prep materials,Disposable filtration funnel,0.10,pcs,0
+Sample prep materials,Disposable glass Pasteur pipette,0.05,pcs,0
+Sample prep materials,Disposable polypropylene pipette,0.05,pcs,0
+Sample prep materials,Disposable spatula,0.05,pcs,0
+Sample prep materials,Extraction tube (polypropylene),0.10,pcs,0
+Sample prep materials,Filter paper (qualitative),0.03,pcs,0
+Sample prep materials,Glass extraction tube,0.20,pcs,0
+Sample prep materials,Glass vial (headspace),0.30,pcs,0
+Sample prep materials,Micro centrifuge tube (1.5–2 mL),0.05,pcs,0
+Sample prep materials,Micro pipette tip (filtered),0.03,pcs,0
+Sample prep materials,Micro pipette tip (universal),0.01,pcs,0
+Sample prep materials,Nylon syringe filter (0.22 µm),0.25,pcs,0
+Sample prep materials,Nylon syringe filter (0.45 µm),0.20,pcs,0
+Sample prep materials,"Peptide cleanup plates (C18, StageTips)",2.50,pcs,0
+Sample prep materials,pH strip,0.02,pcs,0
+Sample prep materials,"Protein digestion kits (trypsin, LysC)",3.00,pcs,0
+Sample prep materials,PTFE syringe filter (0.22 µm),0.40,pcs,0
+Sample prep materials,PTFE syringe filter (0.45 µm),0.35,pcs,0
+Sample prep materials,PVDF syringe filter (0.22 µm),0.30,pcs,0
+Sample prep materials,PVDF syringe filter (0.45 µm),0.25,pcs,0
+Sample prep materials,QuEChERS dispersive SPE tube (dSPE),0.60,pcs,0
+Sample prep materials,QuEChERS extraction pouch (salts),0.50,pcs,0
+Sample prep materials,Septum (headspace vial),0.10,pcs,0
+Sample prep materials,Solidphase microextraction fiber (SPME),3.00,pcs,0
+Sample prep materials,SPE cartridge (C18),1.00,pcs,0
+Sample prep materials,SPE cartridge (HLB),1.50,pcs,0
+Sample prep materials,SPE cartridge (mixedmode),1.80,pcs,0
+Sample prep materials,SPE cartridge (SAX),1.20,pcs,0
+Sample prep materials,SPE cartridge (SCX),1.20,pcs,0
+Sample prep materials,"Syringe (disposable, 1–5 mL)",0.10,pcs,0
+Sample prep materials,"Syringe (disposable, 10 mL)",0.15,pcs,0
+Sample prep materials,Vial insert (glass),0.10,pcs,0
+Sample prep materials,Vial insert (polymer),0.08,pcs,0
+Sample prep materials,Weighing boat (plastic),0.03,pcs,0
+Sample prep materials,Weighing paper,0.02,pcs,0
+Sample prep materials,Isotopelabeled internal standards,5.00,pcs,0
