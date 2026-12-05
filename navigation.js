@@ -46,11 +46,16 @@
         const hasMissingAmounts = isSamplePretreatment && selectedItems.some(item => !Number.isFinite(item.amount) || item.amount <= 0);
         const total = selectedItems.reduce((sum, item) => sum + (isSamplePretreatment ? item.price * item.amount : item.price), 0);
         if (selectedItems.length) ANSWERS[q.id + '_items'] = JSON.stringify(isSamplePretreatment ? selectedItems.map(item => ({ name: item.name, amount: item.amount })) : selectedItems.map(item => item.name));
+        else if (isSamplePretreatment) ANSWERS[q.id + '_items'] = '[]';
         else delete ANSWERS[q.id + '_items'];
         if (selectedItems.length && !hasMissingAmounts) {
           ANSWERS[q.id] = String(total);
           ANSWERS[q.id + '_total'] = total || '';
           if (totalEl) totalEl.value = total || '';
+        } else if (isSamplePretreatment && selectedItems.length === 0) {
+          ANSWERS[q.id] = '0';
+          ANSWERS[q.id + '_total'] = '0';
+          if (totalEl) totalEl.value = '0';
         } else {
           delete ANSWERS[q.id];
           delete ANSWERS[q.id + '_total'];
@@ -160,6 +165,7 @@
         }
       }
     });
+    if (typeof window.deriveProgrammaticAnswers === 'function') window.deriveProgrammaticAnswers(ANSWERS);
   }
 
   function restoreCurrentTabAnswers() {

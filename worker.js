@@ -345,26 +345,56 @@ async function fillQuestionnaireFromPdf(pdfText, questionnaire, env) {
   if (schemaJson.length + text.length > MAX_PROMPT_LENGTH) {
     return { success: false, error: 'The combined questionnaire schema and PDF text exceed the maximum prompt size for a single request.' };
   }
-  const prompt = [
-    'You fill a pharmaceutical laboratory questionnaire from extracted selectable PDF text.',
-    'Use only values supported by the PDF. Do not invent values.',
-    'Match answers to question IDs from the supplied questionnaire schema.',
-    'Return only JSON in the shape {"answers": {"questionId": value, ...}, "confidence": "low"|"medium"|"high", "unfilled": ["questionId", ...]}.',
-    'Use the availableAnswers and units to choose valid values. Preserve numeric values as numbers or numeric strings.',
-    'If the paper or document describes more than one method or experiment, fill the whole questionnaire consistently from the single method that achieved the best analytical results; never mix values taken from different methods.',
-    'For dropdown questions, pick exactly one value from availableAnswers verbatim (same spelling and case); do not paraphrase, abbreviate, or invent new labels.',
-    'For equipment_dropdown and column_selector questions, return an object with category, name and an estimated price in EUR, e.g., {"category":"HPLC","name":"Detector X","price":25000}.',
-    'For equipment_checklist questions, return an array of exact item names, each name at most once. For sample pretreatment checklists, return objects like {"name":"Item name","amount":2}. Include estimated price when no match exists.',
-    'For recurring_cost_calculator questions, return a detailed object describing mobile phase composition, gradients, buffers, etc.',
-    'For ordinary dropdown questions, return exactly one value from availableAnswers. For booleans, return true or false.',
-    `QUESTIONnaire SCHEMA:\n${schemaJson}`,
-    `EXTRACTED PDF TEXT:\n${text}`
-  ].join('\n\n');
+  const prompt = `You fill a pharmaceutical laboratory questionnaire from extracted PDF text.
+
+GENERAL RULES
+1. Report ONLY what the paper explicitly states. If a value is not reported, return null and add its ID to "unfilled". Never use typical or default values.
+2. Every non-null answer needs "evidence": a short VERBATIM quote from the text that contains the reported number or name. If you cannot quote it, return null.
+3. The number in the answer must appear in its evidence quote. Convert units only as the schema requires (e.g. ng/mL -> ug/mL) and say so in "notes".
+4. If the paper describes several methods, use the final optimised/validated method named in the abstract. Return it in "method_used" and take ALL values from it.
+5. If a value is given as a range or at several levels, return the WORST CASE: the value furthest from 100 % for recoveries, the highest RSD/CV, the lowest r2.
+
+FIELD DEFINITIONS
+- Accuracy (% recovery of the standard) = trueness/accuracy from the validation section (ICH M10 style tables).
+- Matrix recovery = extraction recovery of the analytes from the sample matrix. Do not mix it with accuracy.
+- Method precision = total / inter-day RSD; repeatability = intra-day RSD.
+- Total analysis time = injection to end of run incl. re-equilibration. It is NOT the retention time.
+- LOQ and LOD are different; LOQ goes to the method LOQ, LOD in matrix goes to the matrix field.
+- Leave k, Tf, N, matrix effect, robustness null unless the paper reports them.
+- Do NOT compute derived fields (recovery error, hazard score, plastic): return null.
+
+EQUIPMENT, COLUMN, SOFTWARE
+- Column: copy the name and dimensions exactly as written in the paper. If the catalogue has no equal item, return it as a custom entry: {"category":"Other","name":"<paper wording>","price":<estimate>,"catalogMatch":null}.
+- Software: scan Materials and Methods for acquisition and data-processing software (Analyst, SCIEX OS, MassLynx, Empower, ChemStation, LabSolutions, Design-Expert, R...). If a name is not in the list, choose "Add other" and give the name.
+- Dropdowns: choose the closest category; if none fits, choose "Other / Not in list" or null. Never choose the first option by default.
+
+SAMPLE PRETREATMENT
+- Go through the procedure step by step. For every step list each solvent, reagent and material with its volume or count. A 50:50 mixture of V mL counts as V/2 of each solvent. Include rinse and wash steps.
+- Materials include every tube, vial, filter, tip and cartridge named in the procedure, with its material (PTFE, polypropylene, glass).
+- Concentrations: convert % v/v to mg/L (0.1 % formic acid = about 1000 mg/L) and write the calculation in "notes".
+
+OUTPUT
+Return only JSON: {"method_used": "...", "answers": {...}, "evidence": {...}, "confidence": {id: 0-1}, "notes": {...}, "unfilled": [...]}
+Confidence must be below 0.5 when the value is inferred, summed or converted.
+
+QUESTIONNAIRE SCHEMA:
+${schemaJson}
+
+EXTRACTED PDF TEXT:
+${text}`;
   const response = await callGeminiJson(prompt, env);
   if (!response || typeof response.answers !== 'object' || Array.isArray(response.answers)) {
     return { success: false, error: 'The AI did not return a usable questionnaire answer set.' };
   }
-  return { success: true, questionnaire: { ...questionnaire, answers: response.answers }, confidence: response.confidence || 'low', unfilled: Array.isArray(response.unfilled) ? response.unfilled : [] };
+  return {
+    success: true,
+    questionnaire: { ...questionnaire, answers: response.answers },
+    llmResponse: response,
+    methodUsed: typeof response.method_used === 'string' ? response.method_used : '',
+    evidence: response.evidence && typeof response.evidence === 'object' && !Array.isArray(response.evidence) ? response.evidence : {},
+    confidence: response.confidence ?? 'low',
+    unfilled: Array.isArray(response.unfilled) ? response.unfilled : []
+  };
 }
 
 // --- Price estimation ---

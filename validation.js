@@ -83,8 +83,24 @@
     checkFormValidity();
   }
 
+  function isQuestionAnswered(q, val) {
+    if (q.type === 'dropdown' || q.type === 'csv_dropdown') {
+      return Boolean(val && val !== '');
+    }
+    if (q.type === 'boolean') {
+      return val === 'true' || val === 'false';
+    }
+    if (q.type === 'number' || q.type === 'chem_lookup' || q.type === 'recurring_cost_calculator' || q.type === 'column_selector' || q.type === 'equipment_dropdown' || q.type === 'equipment_checklist') {
+      return val !== undefined && val !== '' && !isNaN(Number(val));
+    }
+    if (q.type === 'text') {
+      return Boolean(val && val.trim());
+    }
+    return Boolean(val);
+  }
+
   function checkFormValidity() {
-    let allValid = true;
+    const missingFields = [];
     for (const area of QUESTION_AREAS) {
       for (const q of area.questions) {
         if (q.type === 'label') continue;
@@ -93,23 +109,24 @@
         const wrapper = document.getElementById('question-wrapper-' + q.id);
         if (wrapper && wrapper.classList.contains('hidden')) continue;
         if (!q.required) continue;
-        const val = ANSWERS[q.id];
-        if (q.type === 'dropdown') {
-          if (!val || val === '') { allValid = false; break; }
-        } else if (q.type === 'boolean') {
-          if (val !== 'true' && val !== 'false') { allValid = false; break; }
-        } else if (q.type === 'number' || q.type === 'chem_lookup' || q.type === 'recurring_cost_calculator' || q.type === 'column_selector' || q.type === 'equipment_dropdown' || q.type === 'equipment_checklist') {
-          if (val === undefined || val === '' || isNaN(Number(val))) { allValid = false; break; }
-        } else if (q.type === 'text') {
-          if (!val || !val.trim()) { allValid = false; break; }
-        } else {
-          if (!val) { allValid = false; break; }
+        if (!isQuestionAnswered(q, ANSWERS[q.id])) {
+          missingFields.push(`• ${area.title}: ${q.text || q.id}`);
         }
       }
-      if (!allValid) break;
     }
+    const allValid = missingFields.length === 0;
     const submitBtn = document.getElementById('submit-btn');
+    const submitWrap = document.getElementById('submit-tooltip-wrap');
     if (submitBtn) submitBtn.disabled = !allValid;
+    if (submitWrap) {
+      if (allValid) {
+        submitWrap.removeAttribute('data-tooltip');
+        submitWrap.classList.remove('has-missing');
+      } else {
+        submitWrap.setAttribute('data-tooltip', `Missing required fields (${missingFields.length}):\n${missingFields.join('\n')}`);
+        submitWrap.classList.add('has-missing');
+      }
+    }
     return allValid;
   }
 
@@ -119,6 +136,7 @@
       ANSWERS[el.id] = el.value;
     }
     updateConditionalVisibility();
+    if (typeof window.deriveProgrammaticAnswers === 'function') window.deriveProgrammaticAnswers(ANSWERS);
     checkFormValidity();
     if (typeof window.updateHazardScore === 'function') window.updateHazardScore();
     if (typeof window.updateCurrentSectionScore === 'function') window.updateCurrentSectionScore();
@@ -126,6 +144,7 @@
 
   document.addEventListener('change', function () {
     updateConditionalVisibility();
+    if (typeof window.deriveProgrammaticAnswers === 'function') window.deriveProgrammaticAnswers(ANSWERS);
     checkFormValidity();
     if (typeof window.updateHazardScore === 'function') window.updateHazardScore();
     if (typeof window.updateCurrentSectionScore === 'function') window.updateCurrentSectionScore();

@@ -15,6 +15,104 @@
     return input;
   }
 
+  function parsePretreatmentItems(value) {
+    if (Array.isArray(value)) return value;
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (/^(none|no pretreatment|not applicable)$/i.test(trimmed)) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function deriveProgrammaticAnswers(answers, pdfText = '', recurringMixes = window.RECURRING_MIXES || {}) {
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return {};
+
+    const derived = {};
+    const setDerived = (id, value, rule) => {
+      answers[id] = String(value);
+      derived[id] = { value: answers[id], rule };
+      if (typeof document !== 'undefined') {
+        const input = document.getElementById(id);
+        if (input) input.value = answers[id];
+      }
+    };
+
+    const accuracy = Number(answers.perf5);
+    if (answers.perf5 !== undefined && answers.perf5 !== null && answers.perf5 !== '' && Number.isFinite(accuracy)) {
+      setDerived('perf6', Number(Math.abs(100 - accuracy).toFixed(6)), 'Absolute difference between 100 and verified accuracy (perf5).');
+    }
+    if (typeof window.calculateHazardScoreForAnswers === 'function') {
+      setDerived('green2', window.calculateHazardScoreForAnswers(answers, recurringMixes), 'Built-in NFPA × mL hazard calculation.');
+      answers.green2_total = answers.green2;
+    }
+
+    const pretreatmentIds = [
+      'sample_pretreat_solvent',
+      'sample_pretreat_reagent',
+      'sample_pretreat_materials'
+    ];
+    const pretreatmentLists = pretreatmentIds.map(id => ({
+      id,
+      items: parsePretreatmentItems(answers[id + '_items'] !== undefined ? answers[id + '_items'] : answers[id])
+    }));
+    const hasPretreatmentItems = pretreatmentLists.some(list => list.items && list.items.length > 0);
+    const explicitlyNoPretreatment = /\b(?:no|without|did not require|did not undergo|was not subjected to)\s+(?:any\s+)?(?:sample\s+)?pre[- ]?treatment\b|\bsample preparation was not required\b/i.test(String(pdfText || ''));
+    const allListsExplicitlyEmpty = pretreatmentLists.every(list => Array.isArray(list.items) && list.items.length === 0);
+    const noPretreatment = !hasPretreatmentItems && (allListsExplicitlyEmpty || explicitlyNoPretreatment);
+
+    if (noPretreatment) {
+      pretreatmentIds.forEach(id => {
+        answers[id + '_items'] = '[]';
+        answers[id] = '0';
+        answers[id + '_total'] = '0';
+      });
+      setDerived('prac2', 11, 'No sample pretreatment: fixed tool convention.');
+      setDerived('green1', 'No', 'No sample pretreatment materials were reported.');
+    } else {
+      const materialItems = parsePretreatmentItems(answers.sample_pretreat_materials_items !== undefined
+        ? answers.sample_pretreat_materials_items
+        : answers.sample_pretreat_materials);
+      const otherItems = parsePretreatmentItems(answers.sample_pretreat_materials_other_items);
+      if (Array.isArray(materialItems) || Array.isArray(otherItems)) {
+        const entries = [...(materialItems || []), ...(otherItems || [])]
+          .map(item => typeof item === 'string' ? { name: item, amount: 1 } : item)
+          .filter(item => item && typeof item.name === 'string' && item.name.trim());
+        const isTip = item => /\btip\b/i.test(item.name);
+        const isPlastic = item => {
+          const name = item.name.toLowerCase();
+          if (/\bglass\b|\bpaper\b|\bmetal\b|\bsteel\b|\bceramic\b/.test(name)) return false;
+          return /\btip\b|\btube\b|\bsyringe\b|nylon|ptfe|pvdf|polypropylene|polymer|plastic/.test(name);
+        };
+        const isKnownNonPlastic = item => /\bglass\b|\bpaper\b|\bmetal\b|\bsteel\b|\bceramic\b/i.test(item.name);
+        const plastics = entries.filter(isPlastic);
+        const hasUnknown = entries.some(item => !isPlastic(item) && !isKnownNonPlastic(item));
+        if (plastics.length) {
+          if (plastics.length === entries.length && plastics.every(isTip)) {
+            const tipCount = plastics.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            if (Number.isFinite(tipCount) && tipCount > 0 && tipCount <= 4) {
+              setDerived('green1', 'Only tips (max 4)', 'Only pipette tips are listed, with a total count of four or fewer.');
+            } else if (Number.isFinite(tipCount) && tipCount > 5) {
+              setDerived('green1', 'Only tips (more than 5)', 'Only pipette tips are listed, with a total count greater than five.');
+            } else if (tipCount === 5) {
+              setDerived('green1', 'Yes', 'Five pipette tips exceed the maximum-four category.');
+            }
+          } else {
+            setDerived('green1', 'Yes', 'At least one listed pretreatment material is plastic.');
+          }
+        } else if (entries.length && !hasUnknown) {
+          setDerived('green1', 'No', 'All listed pretreatment materials are identified as non-plastic.');
+        }
+      }
+    }
+
+    return derived;
+  }
+
   function getAvailableAnswers(question) {
     if (!question) return [];
     if (Array.isArray(question.options) && question.options.length) return question.options.map(String);
@@ -107,6 +205,7 @@
       throw new Error('The questionnaire has not loaded yet.');
     }
     if (typeof window.saveCurrentTabAnswers === 'function') window.saveCurrentTabAnswers();
+    deriveProgrammaticAnswers(window.ANSWERS, '', window.RECURRING_MIXES);
 
     const questions = [];
     window.QUESTION_AREAS.forEach(area => {
@@ -166,6 +265,7 @@
     });
 
     normalizeStructuredAnswers(importedAnswers);
+    deriveProgrammaticAnswers(importedAnswers, '', document.recurringMixes || {});
 
     window.ANSWERS = importedAnswers;
     window.RECURRING_MIXES = document.recurringMixes && typeof document.recurringMixes === 'object'
@@ -183,6 +283,7 @@
 
     if (typeof window.renderQuestions === 'function') window.renderQuestions();
     if (typeof window.restoreCurrentTabAnswers === 'function') window.restoreCurrentTabAnswers();
+    if (typeof window.updateHazardScore === 'function') window.updateHazardScore();
     if (typeof window.updateSectionTitle === 'function') window.updateSectionTitle();
     if (typeof window.updateProgress === 'function') window.updateProgress();
     if (typeof window.updateNavButtons === 'function') window.updateNavButtons();
@@ -199,10 +300,13 @@
       if (value === undefined || value === null) return;
       if ((question.type === 'dropdown' || question.type === 'csv_dropdown') && typeof value === 'string') {
         const available = getAvailableAnswers(question).filter(item => typeof item === 'string');
-        const matched = findBestLabel(available, value);
+        const matched = question.id === 'green1' && value === 'Only tips (less than 4)'
+          ? 'Only tips (max 4)'
+          : findBestLabel(available, value);
         answers[question.id] = matched || value;
         return;
       }
+
       if (question.type === 'boolean' && (value === true || value === false)) {
         answers[question.id] = value ? 'true' : 'false';
         return;
@@ -343,6 +447,14 @@
     });
   }
 
+  function normalizeQuestionnaireAnswers(sourceAnswers) {
+    const answers = sourceAnswers && typeof sourceAnswers === 'object' && !Array.isArray(sourceAnswers)
+      ? { ...sourceAnswers }
+      : {};
+    normalizeStructuredAnswers(answers);
+    return answers;
+  }
+
   function normalizeLabel(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   }
@@ -416,6 +528,8 @@
   Object.defineProperties(window, {
     buildQuestionnaireJson: { value: buildQuestionnaireJson, configurable: true },
     exportQuestionnaireJson: { value: buildQuestionnaireJson, configurable: true },
-    importQuestionnaireJson: { value: importQuestionnaireJson, configurable: true }
+    importQuestionnaireJson: { value: importQuestionnaireJson, configurable: true },
+    deriveProgrammaticAnswers: { value: deriveProgrammaticAnswers, configurable: true },
+    normalizeQuestionnaireAnswers: { value: normalizeQuestionnaireAnswers, configurable: true }
   });
 }());

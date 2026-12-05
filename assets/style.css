@@ -796,6 +796,17 @@ textarea:focus-visible {
 	line-height: 1;
 }
 
+.unverified-answer-indicator {
+	color: #9a3412;
+	background: #fff7ed;
+	border: 1px solid #fdba74;
+	border-radius: 4px;
+	padding: 2px 6px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
 .analysis-choice-btn {
 	min-width: 180px;
 	padding: 14px 18px;
@@ -1937,6 +1948,33 @@ button[type="button"]:disabled {
 
 .btn-submit.hidden {
 	display: none;
+}
+
+.submit-tooltip-wrap {
+	position: relative;
+	display: inline-flex;
+}
+
+.submit-tooltip-wrap.has-missing:hover::after {
+	content: attr(data-tooltip);
+	position: absolute;
+	bottom: calc(100% + 10px);
+	right: 0;
+	width: max-content;
+	max-width: 340px;
+	max-height: 260px;
+	overflow-y: auto;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: #1e293b;
+	color: #f8fafc;
+	font-size: 12px;
+	line-height: 1.45;
+	white-space: pre-line;
+	text-align: left;
+	box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+	z-index: 100;
+	pointer-events: none;
 }
 
 /* Discreet Debug Footer */

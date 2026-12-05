@@ -14,6 +14,7 @@ function renderResultsGraphic(scores) {
     { key: 'Practicality', title: 'Practic', icon: 'noun_service_5454640_@700.png', x: 40.9, y: 60 },
     { key: 'Analytical Performance', title: 'Perf', icon: 'noun_performance_831861_@700.png', x: 79.1, y: 60 }
   ];
+  const overallScore = Math.round(categories.reduce((sum, cat) => sum + scoreFor(cat.key), 0) / categories.length);
   const hex = '<polygon points="19.1,11.0 0.0,22.0 -19.1,11.0 -19.1,-11.0 -0.0,-22.0 19.1,-11.0" class="hex-shape" />';
   const node = category => {
     const score = scoreFor(category.key);
@@ -24,10 +25,16 @@ function renderResultsGraphic(scores) {
       <text class="score" x="0" y="16" text-anchor="middle">${score}</text>
     </g>`;
   };
+  const totalNode = `<g class="pyramid-cell" data-category="Final Score" tabindex="0" role="img" aria-label="Final Score ${overallScore}" transform="translate(60, 93)">
+    ${hex.replace('class="hex-shape"', 'class="hex-shape" fill="#000000"')}
+    <text class="title" x="0" y="-2" text-anchor="middle" style="font-size: 6.5px; fill: #ffffff;">Total</text>
+    <text class="score" x="0" y="10" text-anchor="middle" style="fill: #ffffff;">${overallScore}</text>
+  </g>`;
   container.innerHTML = `<svg class="results-pyramid" viewBox="0 0 120 120" width="100%" height="100%" role="img" aria-label="Assessment score pyramid" xmlns="http://www.w3.org/2000/svg">
     <defs><filter id="pyramid-shadow" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000000" flood-opacity="0.15" /></filter></defs>
     <polygon points="60,2 108,20 115,70 60,118 5,70 12,20" fill="white" stroke="white" stroke-width="6" stroke-linejoin="round" filter="url(#pyramid-shadow)" />
     ${categories.map(node).join('')}
+    ${totalNode}
   </svg>`;
 }
 

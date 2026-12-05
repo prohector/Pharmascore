@@ -9,7 +9,7 @@
 	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://misty-waterfall-054f.up1107677.workers.dev https://challenges.cloudflare.com https://cdnjs.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com;">
 
 	<!-- External Stylesheet & KaTeX -->
-	<link rel="stylesheet" href="assets/style.css">
+	<link rel="stylesheet" href="assets/style.css?v=20261205a">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
 	<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
 	<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
@@ -135,7 +135,9 @@
 		<div class="form-buttons">
 			<button id="prev-btn" type="button" class="btn-prev hidden">Previous</button>
 			<button id="next-btn" type="button" class="btn-next">Next</button>
-			<button id="submit-btn" type="button" class="btn-submit hidden" disabled>Submit</button>
+			<span id="submit-tooltip-wrap" class="submit-tooltip-wrap">
+				<button id="submit-btn" type="button" class="btn-submit hidden" disabled>Submit</button>
+			</span>
 		</div>
 	</main>
 
@@ -143,7 +145,7 @@
 	<section id="results-section" class="hidden">
 		<h3>Assessment Results</h3>
 		<div id="results-graphic"></div>
-		<div id="results-price-summary" class="results-price-summary"></div>
+		<div id="results-price-summary" class="results-price-summary hidden"></div>
 		<div class="results-export-actions" aria-label="Download assessment graphic">
 			<button id="download-results-svg" type="button" class="results-export-btn">Download SVG</button>
 			<button id="download-results-png" type="button" class="results-export-btn">Download PNG</button>
@@ -170,12 +172,12 @@
 
 	<script src="state.js?v=20261106a"></script>
 	<script src="csv-loader.js?v=20261106a"></script>
-	<script type="module" src="render.js?v=20261106a"></script>
-	<script src="validation.js?v=20261106a"></script>
-	<script src="navigation.js?v=20261106a"></script>
-	<script src="questionnaire-json.js?v=20261106a"></script>
-	<script src="pdf-reader.js?v=20261106a"></script>
-	<script src="csv-verify.js?v=20261110a"></script>
+	<script type="module" src="render.js?v=20261205b"></script>
+	<script src="validation.js?v=20261205b"></script>
+	<script src="navigation.js?v=20261205b"></script>
+	<script src="questionnaire-json.js?v=20261205b"></script>
+	<script src="pdf-reader.js?v=20261205b"></script>
+	<script src="csv-verify.js?v=20261205b"></script>
 	<script src="scorer.js?v=20261106a"></script>
 	<script src="chart.js?v=20261106a"></script>
 </body>

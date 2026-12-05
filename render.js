@@ -1178,6 +1178,14 @@ import { escapeHtml } from './utils/escape.js';
       return sum + (price * amount * (solventPerLitre ? 1 / 1000 : 1));
     }, 0);
 
+    if (isSamplePretreatment && checked.length === 0 && ANSWERS[questionId + '_items'] === '[]') {
+      totalEl.value = '0';
+      if (scoreEl) scoreEl.textContent = `Score: ${getQuestionThresholdScore(questionId, 0)}/100`;
+      ANSWERS[questionId] = '0';
+      ANSWERS[questionId + '_total'] = '0';
+      return;
+    }
+
     if (isSamplePretreatment && (checked.length === 0 || hasMissingAmounts)) {
       totalEl.value = '';
       if (scoreEl) scoreEl.textContent = '0';
@@ -1316,8 +1324,7 @@ import { escapeHtml } from './utils/escape.js';
     if (typeof window.updateCurrentSectionScore === 'function') window.updateCurrentSectionScore();
   }
 
-  function updateHazardScore() {
-    const totalEl = document.getElementById('green2');
+  function calculateHazardDetails(answers, recurringMix, useLiveInputs) {
     const findSolventReference = (name, includeSampleCatalog = false) => {
       const catalogs = includeSampleCatalog
         ? [SOLVENT_OPTIONS || [], SAMPLE_PRETREATMENT_EQUIPMENT_OPTIONS || []]
@@ -1339,13 +1346,19 @@ import { escapeHtml } from './utils/escape.js';
     };
     const parseSavedEntries = key => {
       try {
-        const parsed = JSON.parse(ANSWERS[key] || '[]');
+        const parsed = JSON.parse(answers[key] || '[]');
         return Array.isArray(parsed) ? parsed : [];
       } catch {
         return [];
       }
     };
-    const mix = getRecurringMix('econ_rec1');
+    const sourceMix = recurringMix || (useLiveInputs ? getRecurringMix('econ_rec1') : {});
+    const mix = useLiveInputs ? sourceMix : {
+      ...sourceMix,
+      normalPhaseSolvents: [...(sourceMix.normalPhaseSolvents || [])].map(entry => ({ ...entry })),
+      reversePhaseSolvents: [...(sourceMix.reversePhaseSolvents || [])].map(entry => ({ ...entry })),
+      gradientRows: [...(sourceMix.gradientRows || [])]
+    };
     if (!mix.normalPhaseSolvents.length && !mix.reversePhaseSolvents.length) {
       mix.normalPhaseSolvents = parseSavedEntries('econ_rec1_normal_phase_solvent_entries');
       mix.reversePhaseSolvents = parseSavedEntries('econ_rec1_reverse_phase_solvent_entries');
@@ -1353,14 +1366,29 @@ import { escapeHtml } from './utils/escape.js';
     if (!mix.gradientRows || !mix.gradientRows.length) {
       mix.gradientRows = normalizeGradientRows(parseSavedEntries('econ_rec1_gradient_rows'));
     }
-    if (!mix.gradientMode && ANSWERS.econ_rec1_gradient_mode) {
-      mix.gradientMode = ANSWERS.econ_rec1_gradient_mode;
+    if (!mix.gradientMode && answers.econ_rec1_gradient_mode) {
+      mix.gradientMode = answers.econ_rec1_gradient_mode;
     }
-    const runTime = Number(document.getElementById('econ_rec1_run')?.value || ANSWERS.econ_rec1_run || 0) || 0;
-    const flowRate = Number(document.getElementById('econ_rec1_flow')?.value || ANSWERS.econ_rec1_flow || 0) || 0;
-    const gradientFlowRate = Number(document.getElementById('econ_rec1_gradient_flow')?.value || ANSWERS.econ_rec1_gradient_flow || 0) || 0;
-    syncGradientLetters('econ_rec1');
+    const inputValue = id => useLiveInputs ? document.getElementById(id)?.value : '';
+    const runTime = Number(inputValue('econ_rec1_run') || answers.econ_rec1_run || 0) || 0;
+    const flowRate = Number(inputValue('econ_rec1_flow') || answers.econ_rec1_flow || 0) || 0;
+    const gradientFlowRate = Number(inputValue('econ_rec1_gradient_flow') || answers.econ_rec1_gradient_flow || 0) || 0;
+    if (useLiveInputs) {
+      syncGradientLetters('econ_rec1');
+    }
     const solventEntries = [...(mix.normalPhaseSolvents || []), ...(mix.reversePhaseSolvents || [])];
+    if (!useLiveInputs) {
+      const waterEntry = solventEntries.find(entry => /water/i.test(String(entry.name || '')));
+      let letterIndex = waterEntry ? 1 : 0;
+      solventEntries.forEach(entry => {
+        if (waterEntry && normalizeRecurringEntryName(entry.name) === normalizeRecurringEntryName(waterEntry.name)) {
+          entry.gradientLetter = 'A';
+        } else {
+          entry.gradientLetter = ['A', 'B', 'C', 'D'][letterIndex] || '';
+          letterIndex += 1;
+        }
+      });
+    }
     const solventVolumes = new Map();
     if (mix.gradientMode === 'gradient' && gradientFlowRate > 0) {
       const rows = normalizeGradientRows(mix.gradientRows).slice().sort((a, b) => a.time - b.time);
@@ -1391,7 +1419,7 @@ import { escapeHtml } from './utils/escape.js';
       hazard += nfpa * volumeMl;
       details.push({ source: 'mobile phase', solvent: entry.name, nfpa, volumeMl, hazard: nfpa * volumeMl });
     });
-    const sampleList = document.getElementById('sample_pretreat_solvent_equipment_list');
+    const sampleList = useLiveInputs ? document.getElementById('sample_pretreat_solvent_equipment_list') : null;
     if (sampleList) {
       sampleList.querySelectorAll('input[type="checkbox"]:checked').forEach(box => {
         const amount = Number(document.getElementById(box.dataset.amountInputId)?.value || 0) || 0;
@@ -1411,6 +1439,21 @@ import { escapeHtml } from './utils/escape.js';
         details.push({ source: 'sample pretreatment', solvent: name, nfpa, volumeMl: amount, hazard: nfpa * amount });
       });
     }
+    return { hazard, details };
+  }
+
+  function calculateHazardScoreForAnswers(answers, recurringMixes = {}) {
+    const result = calculateHazardDetails(
+      answers && typeof answers === 'object' ? answers : {},
+      recurringMixes && recurringMixes.econ_rec1 ? recurringMixes.econ_rec1 : null,
+      false
+    );
+    return Number(result.hazard.toFixed(2));
+  }
+
+  function updateHazardScore() {
+    const totalEl = document.getElementById('green2');
+    const { hazard, details } = calculateHazardDetails(ANSWERS, null, true);
     const hazardValue = hazard.toFixed(2);
     if (totalEl) totalEl.value = hazardValue;
     ANSWERS.green2 = hazardValue;
@@ -1967,7 +2010,30 @@ import { escapeHtml } from './utils/escape.js';
         });
       }
     });
+    renderUnverifiedNumericIndicators();
     updateCurrentSectionScore();
+  }
+
+  function setUnverifiedNumericAnswers(questionIds) {
+    window.UNVERIFIED_NUMERIC_ANSWERS = [...new Set(Array.isArray(questionIds) ? questionIds : [])];
+    renderUnverifiedNumericIndicators();
+  }
+
+  function renderUnverifiedNumericIndicators() {
+    const questionIds = Array.isArray(window.UNVERIFIED_NUMERIC_ANSWERS)
+      ? window.UNVERIFIED_NUMERIC_ANSWERS
+      : [];
+    document.querySelectorAll('.unverified-answer-indicator').forEach(indicator => indicator.remove());
+    questionIds.forEach(questionId => {
+      const label = document.getElementById(`${questionId}_label`);
+      const row = label && label.closest('.question-label-row');
+      if (!row) return;
+      const indicator = document.createElement('span');
+      indicator.className = 'unverified-answer-indicator';
+      indicator.textContent = 'Unverified: Value not found in PDF';
+      indicator.setAttribute('role', 'status');
+      row.appendChild(indicator);
+    });
   }
 
   function renderRelatedQuestionData() {
@@ -2322,6 +2388,9 @@ import { escapeHtml } from './utils/escape.js';
         if (!file) return;
         ANALYSIS_MODE = mode;
         ANALYSIS_GATE_CHOSEN = true;
+        if (typeof window.setUnverifiedNumericAnswers === 'function') {
+          window.setUnverifiedNumericAnswers([]);
+        }
         if (status) status.textContent = 'Extracting selectable PDF text...';
         showQuestionnaireIfReady();
         showPdfNotification('Extracting PDF text and analyzing questionnaire with AI...', 'loading');
@@ -2332,6 +2401,9 @@ import { escapeHtml } from './utils/escape.js';
           window.importQuestionnaireJson(result.questionnaire || result);
           if (typeof window.markAiFilledAnswers === 'function') {
             window.markAiFilledAnswers((result.questionnaire && result.questionnaire.answers) || result.answers || {});
+          }
+          if (typeof window.setUnverifiedNumericAnswers === 'function') {
+            window.setUnverifiedNumericAnswers(result.unverifiedNumericAnswers || []);
           }
           if (status) status.textContent = 'PDF values imported. Review the answers before continuing.';
           showPdfNotification('PDF values imported successfully! Fields filled by AI are highlighted. Review the answers before continuing.', 'success');
@@ -2398,6 +2470,7 @@ import { escapeHtml } from './utils/escape.js';
     updateSectionGuidance: { value: updateSectionGuidance, configurable: true },
     updateCurrentSectionScore: { value: updateCurrentSectionScore, configurable: true },
     updateHazardScore: { value: updateHazardScore, configurable: true },
+    calculateHazardScoreForAnswers: { value: calculateHazardScoreForAnswers, configurable: true },
     autoFillMissingOtherPrices: { value: autoFillMissingOtherPrices, configurable: true },
     markAiFilledAnswers: { value: markAiFilledAnswers, configurable: true },
     reapplyAiFilledMarks: { value: reapplyAiFilledMarks, configurable: true },
@@ -2439,7 +2512,9 @@ import { escapeHtml } from './utils/escape.js';
     updateEquipmentChecklistTotal: { value: updateEquipmentChecklistTotal, configurable: true },
     renderQuestions: { value: renderQuestions, configurable: true },
     debugAutofillAllQuestions: { value: debugAutofillAllQuestions, configurable: true },
-    exportQuestionsCsv: { value: exportQuestionsCsv, configurable: true }
+    exportQuestionsCsv: { value: exportQuestionsCsv, configurable: true },
+    setUnverifiedNumericAnswers: { value: setUnverifiedNumericAnswers, configurable: true },
+    renderUnverifiedNumericIndicators: { value: renderUnverifiedNumericIndicators, configurable: true }
   });
 
 }());
